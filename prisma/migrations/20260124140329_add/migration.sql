@@ -1,0 +1,33 @@
+-- CreateTable
+CREATE TABLE "DigitalOvershare" (
+    "id" SERIAL NOT NULL,
+    "scenarioTitle" TEXT NOT NULL,
+    "scenarioDescription" TEXT NOT NULL,
+    "contentType" TEXT NOT NULL,
+    "contentContext" TEXT NOT NULL,
+    "victimProfile" TEXT NOT NULL,
+    "severityLevel" INTEGER NOT NULL,
+    "optionPostText" TEXT NOT NULL,
+    "optionIgnoreText" TEXT NOT NULL,
+    "optionWarnText" TEXT NOT NULL,
+    "optionDeleteText" TEXT NOT NULL,
+    "victimOutcomePost" TEXT NOT NULL,
+    "victimOutcomeIgnore" TEXT NOT NULL,
+    "victimOutcomeWarn" TEXT NOT NULL,
+    "victimOutcomeDelete" TEXT NOT NULL,
+    "teacherReactionPost" TEXT NOT NULL,
+    "teacherReactionIgnore" TEXT NOT NULL,
+    "teacherReactionWarn" TEXT NOT NULL,
+    "teacherReactionDelete" TEXT NOT NULL,
+    "principalOutcomePost" TEXT NOT NULL,
+    "principalOutcomeIgnore" TEXT NOT NULL,
+    "principalOutcomeWarn" TEXT NOT NULL,
+    "principalOutcomeDelete" TEXT NOT NULL,
+    "postPoints" INTEGER NOT NULL,
+    "ignorePoints" INTEGER NOT NULL,
+    "warnPoints" INTEGER NOT NULL,
+    "deletePoints" INTEGER NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "DigitalOvershare_pkey" PRIMARY KEY ("id")
+);

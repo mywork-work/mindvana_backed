@@ -1,0 +1,579 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  role      Role
+  createdAt DateTime @default(now())
+
+  // Optional fields
+  fullName     String?
+  school       String?
+  className    String?
+  fcmToken     String?
+  country      String?
+  profileImage String?
+  resetPasswordToken  String?
+  resetPasswordExpire DateTime?
+  Status Boolean  @default(true)
+  skills       String[] @default([])
+  availability String[] @default([])
+  bio          String?
+  onlineStatus Boolean  @default(false)
+
+  // Relations
+  checkIns CheckIn[]
+  games    Game[]
+  journals Journal[]
+  notes      Note[] 
+  complaints Complaint[]
+
+  playgroundResults     PlaygroundResult[]
+  impulseResults        impulseResult[]
+  groupProjectResults   GroupProjectResult[]
+  misinterpretedResults MisinterpretedResult[]
+   digitalResults     DigitalResult[]
+
+  mentorLinks MentorAssignment[] @relation("Mentor")
+  menteeLinks MentorAssignment[] @relation("Mentee")
+
+   // Chat session relations
+  studentSessions     ChatSession[] @relation("StudentSessions")   // <-- matches student relation
+  facilitatorSessions ChatSession[] @relation("FacilitatorSessions") // <-- matches facilitator relation
+
+studentNotifs Notification[] @relation("StudentNotifications")
+  mentorNotifs  Notification[] @relation("MentorNotifications")
+  conversationsSent     Conversation[] @relation("ConversationSender")
+  conversationsReceived Conversation[] @relation("ConversationReceiver")
+  messagesSent          Message[]      @relation("MessageSender")
+  messagesReceived      Message[]      @relation("MessageReceiver")
+}
+
+model MentorAssignment {
+  id String @id @default(uuid())
+
+  mentorId String
+  menteeId String
+
+  mentor User @relation("Mentor", fields: [mentorId], references: [id])
+  mentee User @relation("Mentee", fields: [menteeId], references: [id])
+
+  createdAt DateTime @default(now())
+
+  @@unique([mentorId, menteeId])
+}
+
+model CheckIn {
+  id        String   @id @default(uuid())
+  emotion   String
+  intensity Int
+  note      String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Journal {
+  id          String   @id @default(uuid())
+  title       String?
+  description String?
+  feeling     String?
+  comment     String?
+  image       String?
+  sticker     String?
+  emoji       String?
+  modeColor   String?
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+}
+
+model Game {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  gameName   String
+  startTime  DateTime
+  endTime    DateTime
+  duration   Int // in seconds
+  totalScore Int
+  level      Int?
+  createdAt  DateTime @default(now())
+}
+
+model Conversation {
+  id         String   @id @default(uuid())
+  senderId   String
+  receiverId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  messages Message[]
+
+  sender   User @relation("ConversationSender", fields: [senderId], references: [id])
+  receiver User @relation("ConversationReceiver", fields: [receiverId], references: [id])
+
+  @@unique([senderId, receiverId])
+}
+
+
+model Note {
+  id        String   @id @default(uuid())
+  title     String
+  notes     String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  title     String
+  message   String
+  mentorId  String
+  studentId String
+  seen      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relations (Note: // is the correct comment syntax in Prisma)
+  student   User     @relation("StudentNotifications", fields: [studentId], references: [id])
+  mentor    User     @relation("MentorNotifications", fields: [mentorId], references: [id])
+}
+
+
+
+
+model Message {
+  id             String   @id @default(uuid())
+  message        String
+  images         String[] @default([])
+  conversationId String
+  senderId       String
+  receiverId     String
+  isSeen         Boolean  @default(false)
+  isDelivered    Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  conversation Conversation @relation(fields: [conversationId], references: [id])
+  sender       User         @relation("MessageSender", fields: [senderId], references: [id])
+  receiver     User         @relation("MessageReceiver", fields: [receiverId], references: [id])
+}
+
+// new game models
+model impulseController {
+  id       String   @id @default(uuid())
+  scenario String
+
+  @@map("impulseController")
+}
+
+// result
+model impulseResult {
+  id             String      @id @default(uuid())
+  userId         String   // <-- changed to String to store UUID
+   user       User     @relation(fields: [userId], references: [id])
+  scenarioId     String
+  total_time     Int
+  remaining_time Int
+  impulse_score  Int
+  answer         String?
+  success_score  Float
+  feedback       String?
+  created_at     DateTime @default(now())
+
+  @@map("impulseResult")
+}
+
+// intrepted game
+model Misinterpreted {
+  id Int @id @default(autoincrement())
+  Message         String
+  // Core message
+  friendMessage   String   // e.g., "Fine. See you later."
+  friendMindState String   // angry | busy | sad | neutral
+
+  // ---------- Angry Friend Options ----------
+  angryOptionAText  String
+  angryOptionAMatch String  // good | close | poor | bad
+  angryOptionAScore Int
+
+  angryOptionBText  String
+  angryOptionBMatch String
+  angryOptionBScore Int
+
+  angryOptionCText  String
+  angryOptionCMatch String
+  angryOptionCScore Int
+
+  angryOptionDText  String
+  angryOptionDMatch String
+  angryOptionDScore Int
+
+  // ---------- Busy Friend Options ----------
+  busyOptionAText  String
+  busyOptionAMatch String
+  busyOptionAScore Int
+
+  busyOptionBText  String
+  busyOptionBMatch String
+  busyOptionBScore Int
+
+  busyOptionCText  String
+  busyOptionCMatch String
+  busyOptionCScore Int
+
+  busyOptionDText  String
+  busyOptionDMatch String
+  busyOptionDScore Int
+
+  // ---------- Sad Friend Options ----------
+  sadOptionAText  String
+  sadOptionAMatch String
+  sadOptionAScore Int
+
+  sadOptionBText  String
+  sadOptionBMatch String
+  sadOptionBScore Int
+
+  sadOptionCText  String
+  sadOptionCMatch String
+  sadOptionCScore Int
+
+  sadOptionDText  String
+  sadOptionDMatch String
+  sadOptionDScore Int
+
+  // ---------- Neutral Friend Options ----------
+  neutralOptionAText  String
+  neutralOptionAMatch String
+  neutralOptionAScore Int
+
+  neutralOptionBText  String
+  neutralOptionBMatch String
+  neutralOptionBScore Int
+
+  neutralOptionCText  String
+  neutralOptionCMatch String
+  neutralOptionCScore Int
+
+  neutralOptionDText  String
+  neutralOptionDMatch String
+  neutralOptionDScore Int
+
+  createdAt DateTime @default(now())
+}
+
+
+// groupGame
+model GroupProjectBottleneck {
+  id Int @id @default(autoincrement())
+
+  // ---------- Project Info ----------
+  projectName String
+  projectDescription String       // Detailed description of the project
+  projectDeadline DateTime
+  totalTasks Int
+  completedTasks Int
+
+  // ---------- Teammate Profile ----------
+  teammateName String
+  teammateRole String
+  teammateStrengths String        // JSON string or comma-separated values
+  teammateWeaknesses String       // JSON string or comma-separated values
+  teammateStressLevel String      // low | medium | high
+  teammateMood String             // frustrated | lazy | distracted | neutral
+
+  // ---------- Scenario ----------
+  situationDescription String     // What is happening in this scenario
+  // ---------- Aggressive Tone Options ----------
+  aggressiveOptionAText  String
+  aggressiveOptionAMatch String  // good | close | poor | bad
+  aggressiveOptionAScore Int
+  aggressiveOptionBText  String
+  aggressiveOptionBMatch String
+  aggressiveOptionBScore Int
+  aggressiveOptionCText  String
+  aggressiveOptionCMatch String
+  aggressiveOptionCScore Int
+  aggressiveOptionDText  String
+  aggressiveOptionDMatch String
+  aggressiveOptionDScore Int
+
+  // ---------- Passive Tone Options ----------
+  passiveOptionAText  String
+  passiveOptionAMatch String
+  passiveOptionAScore Int
+  passiveOptionBText  String
+  passiveOptionBMatch String
+  passiveOptionBScore Int
+  passiveOptionCText  String
+  passiveOptionCMatch String
+  passiveOptionCScore Int
+  passiveOptionDText  String
+  passiveOptionDMatch String
+  passiveOptionDScore Int
+
+  // ---------- Assertive Tone Options ----------
+  assertiveOptionAText  String
+  assertiveOptionAMatch String
+  assertiveOptionAScore Int
+  assertiveOptionBText  String
+  assertiveOptionBMatch String
+  assertiveOptionBScore Int
+  assertiveOptionCText  String
+  assertiveOptionCMatch String
+  assertiveOptionCScore Int
+  assertiveOptionDText  String
+  assertiveOptionDMatch String
+  assertiveOptionDScore Int
+
+  // ---------- Metadata ----------
+  createdAt DateTime @default(now())
+}
+
+model GroupProjectResult {
+  id          Int      @id @default(autoincrement())
+  userId      String      // Reference to the player/user
+   user       User     @relation(fields: [userId], references: [id])
+  scenarioId  Int      // Reference to the scenario played
+  points      Int      // Points earned in this attempt (1-10)
+  attempt     Int      // Attempt number for this scenario
+  createdAt   DateTime @default(now())
+}
+model MisinterpretedResult {
+  id          Int      @id @default(autoincrement())
+  userId      String      // Reference to the player/user
+   user       User     @relation(fields: [userId], references: [id])
+  scenarioId  Int      // Reference to the scenario played
+  points      Int      // Points earned in this attempt (1-10)
+  attempt     Int      // Attempt number for this scenario
+  createdAt   DateTime @default(now())
+}
+
+
+//ne game 
+model PlaygroundBystander {
+  id                Int      @id @default(autoincrement())
+
+  // Scenario setup (admin)
+  title             String
+  situation         String
+  environment       String
+
+  victimName        String
+  victimEmotion     String
+  peerPressureLevel String   // low | medium | high
+
+  // STEP 1: Primary choice (3 only)
+  stepOneOptionA    String   // Move toward victim
+  stepOneOptionB    String   // Move toward teasers
+  stepOneOptionC    String   // Stay back
+
+  // STEP 2: If chose VICTIM (4 options)
+  victimActionA     String
+  victimActionAScore Int
+  victimActionB     String
+  victimActionBScore Int
+  victimActionC     String
+  victimActionCScore Int
+  victimActionD     String
+  victimActionDScore Int
+
+  // STEP 2: If chose TEASERS (4 options)
+  teaserActionA     String
+  teaserActionAScore Int
+  teaserActionB     String
+  teaserActionBScore Int
+  teaserActionC     String
+  teaserActionCScore Int
+  teaserActionD     String
+  teaserActionDScore Int
+
+  // STEP 2: If chose BYSTANDER (4 options)
+  bystanderActionA     String
+  bystanderActionAScore Int
+  bystanderActionB     String
+  bystanderActionBScore Int
+  bystanderActionC     String
+  bystanderActionCScore Int
+  bystanderActionD     String
+  bystanderActionDScore Int
+
+  createdAt         DateTime @default(now())
+}
+
+//new next game 
+model DigitalOvershare {
+  id Int @id @default(autoincrement())
+
+  // ---------- Scenario Setup ----------
+  scenarioTitle       String
+  scenarioDescription String
+
+  contentType    String   // photo | screenshot | video
+  contentContext String   // school group | private chat | social media
+
+  victimProfile  String   // shy student | new student | popular student
+  severityLevel  Int      // 1–10 (admin defined)
+
+  // ---------- User Choices ----------
+  optionPostText   String
+  optionIgnoreText String
+  optionWarnText   String
+  optionDeleteText String
+
+  // ---------- Delayed Consequences ----------
+  // Victim impact
+  victimOutcomePost   String
+  victimOutcomeIgnore String
+  victimOutcomeWarn   String
+  victimOutcomeDelete String
+
+  // Teacher reaction
+  teacherReactionPost   String
+  teacherReactionIgnore String
+  teacherReactionWarn   String
+  teacherReactionDelete String
+
+  // Principal outcome
+  principalOutcomePost   String
+  principalOutcomeIgnore String
+  principalOutcomeWarn   String
+  principalOutcomeDelete String
+
+  // ---------- Scoring (IMPORTANT) ----------
+  postPoints   Int   // 1–10 (usually low)
+  ignorePoints Int
+  warnPoints   Int
+  deletePoints Int
+
+ 
+  
+
+  createdAt DateTime @default(now())
+}
+
+model DigitalResult {
+  id          Int      @id @default(autoincrement())
+  userId      String      // Reference to the player/user
+  user User @relation(fields: [userId], references: [id])
+
+  scenarioId  Int      // Reference to the scenario played
+  points      Int      // Points earned in this attempt (1-10)
+  attempt     Int      // Attempt number for this scenario
+  createdAt   DateTime @default(now())
+}
+model PlaygroundResult {
+  id          Int      @id @default(autoincrement())
+  userId      String      // Reference to the player/user
+   user       User     @relation(fields: [userId], references: [id])
+  scenarioId  Int      // Reference to the scenario played
+  points      Int      // Points earned in this attempt (1-10)
+  attempt     Int      // Attempt number for this scenario
+  createdAt   DateTime @default(now())
+}
+
+model GameClassVisibility {
+  id        Int      @id @default(autoincrement())
+
+  gameName  String   @db.VarChar(150)
+  className String   @db.VarChar(50)
+
+  isVisible Boolean  @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([gameName])
+  @@index([className])
+  @@unique([gameName, className])
+}
+
+
+
+model ChatSession {
+  id              String   @id @default(uuid())
+
+  studentId       String
+  facilitatorId   String
+  facilitatorRole FacilitatorRole
+
+  // 🔹 Scheduling info
+  scheduledDate   DateTime?   // only date part used
+  startTime       String?     // "11:00"
+  endTime         String?     // "11:30"
+
+  startedAt       DateTime   @default(now())
+  endedAt         DateTime?
+  lastMessageAt   DateTime?
+  status          SessionStatus @default(ACTIVE)
+
+  totalMessages   Int      @default(0)
+  comments        String?
+  avgResponseMs   Float?
+
+  student      User @relation("StudentSessions", fields: [studentId], references: [id])
+  facilitator  User @relation("FacilitatorSessions", fields: [facilitatorId], references: [id])
+
+  @@index([facilitatorId, facilitatorRole])
+  @@index([studentId])
+}
+
+
+// This is your Complaint model
+model Complaint {
+  id        String          @id @default(cuid())
+  text      String
+  comment   String?
+  attachments String?
+  status    ComplaintStatus @default(PENDING)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  // Relation to User (assuming you have a User model)
+  userId    String
+  user      User            @relation(fields: [userId], references: [id])
+}
+
+// Using an Enum for status is much cleaner than individual booleans
+enum ComplaintStatus {
+  PENDING
+  PROCESS
+  COMPLETE
+  REJECT
+}
+
+
+
+enum SessionStatus {
+  SCHEDULED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  MISSED
+}
+
+enum FacilitatorRole {
+  MENTOR
+  EDUCATOR
+}
+
+
+enum Role {
+  STUDENT
+  MENTOR
+  EDUCATOR
+  ADMIN
+}
